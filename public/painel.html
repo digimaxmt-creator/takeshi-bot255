@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8" />
+  <title>Painel do Bot</title>
+  <style>
+    body { font-family: Arial; margin: 0; padding: 20px; background: #f4f4f4; }
+    .tabs { display: flex; background: #222; color: white; }
+    .tab { padding: 15px; cursor: pointer; flex: 1; text-align: center; }
+    .tab.active { background: #444; }
+    .content { display: none; padding: 20px; background: white; margin-top: 10px; }
+    .content.active { display: block; }
+    input, button { padding: 8px; margin-bottom: 5px; width: 100%; }
+    button { cursor: pointer; }
+    .msg-bloco { border: 1px solid #ddd; padding: 15px; margin-bottom: 10px; border-radius: 5px; background: #f9f9f9; }
+    .contato-section { margin-top: 10px; }
+    .contato-fields input { margin-bottom: 5px; }
+    .contato-section label { font-weight: bold; }
+    .monitor-container { overflow-x: auto; margin-bottom: 20px; }
+    .monitor-table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+    .monitor-table th, .monitor-table td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+    .monitor-table th { background: #f8f9fa; font-weight: bold; color: #333; }
+    .monitor-table tr:hover { background: #f5f5f5; }
+    .monitor-table tr.success { background: #e8f5e8; }
+    .monitor-table tr.error { background: #ffe8e8; }
+    .monitor-table tr.agendada { background: #e8f0ff; }
+    .monitor-stats { display: flex; gap: 20px; flex-wrap: wrap; }
+    .stat-card { background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); flex: 1; min-width: 200px; }
+    .stat-card h4 { margin: 0 0 10px 0; color: #333; }
+    .stat-card p { margin: 5px 0; color: #666; }
+    .message-preview { max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .status-badge {
+      padding: 2px 6px;
+      border-radius: 3px;
+      font-size: 10px;
+      font-weight: bold;
+      text-transform: uppercase;
+    }
+
+    .delete-message-btn {
+      background: #ff4757;
+      border: none;
+      border-radius: 3px;
+      color: white;
+      padding: 2px 6px;
+      font-size: 12px;
+      cursor: pointer;
+      margin-left: 5px;
+      transition: background-color 0.2s;
+    }
+
+    .delete-message-btn:hover {
+      background: #ff3742;
+    }
+
+    /* Otimizações de performance */
+    .monitor-table {
+      will-change: scroll-position;
+      contain: layout style paint;
+    }
+
+    .monitor-container {
+      scroll-behavior: smooth;
+    }
+
+    /* Loading indicator */
+    .loading {
+      opacity: 0.7;
+      pointer-events: none;
+    }
+
+    .loading::after {
+      content: "Carregando...";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(0,0,0,0.8);
+      color: white;
+      padding: 10px;
+      border-radius: 5px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="tabs">
+    <div class="tab active" data-tab="agendar">📆 Agendar</div>
+    <div class="tab" data-tab="auto">🤖 Auto-Resposta</div>
+    <div class="tab" data-tab="monitor">📊 Monitoramento</div>
+  </div>
+
+  <div id="agendar" class="content active">
+    <h2>📆 Agendar Mensagem</h2>
+    <div id="mensagens-container">
+      <div class="msg-bloco">
+        <input class="mensagem-texto" placeholder="Mensagem de texto" />
+        <input class="mensagem-imagem" placeholder="URL da imagem (opcional)" />
+        <div class="contato-section">
+          <label>
+            <input type="checkbox" class="incluir-contato"> Incluir contato vCard
+          </label>
+          <div class="contato-fields" style="display: none; margin-top: 10px;">
+            <input class="contato-nome" placeholder="Nome do contato" />
+            <input class="contato-numero" placeholder="Número do contato (ex: 5511999999999)" />
+          </div>
+        </div>
+      </div>
+    </div>
+    <button onclick="adicionarMensagem()">➕ Adicionar outra mensagem</button><br>
+
+    <label>
+      <input type="radio" name="tipoAgendamento" value="unico" checked> Agendamento único (data e hora específica)
+    </label><br>
+    <label>
+      <input type="radio" name="tipoAgendamento" value="diario"> Agendamento diário (todos os dias no mesmo horário)
+    </label><br><br>
+
+    <input type="datetime-local" id="inicioHorario" />
+    <input type="time" id="horarioDiario" style="display: none;" />
+    <textarea id="destino" placeholder="Destinos (um por linha ou separados por vírgula):&#10;5511999999999@s.whatsapp.net&#10;120363123456789@g.us&#10;556499887766@s.whatsapp.net" rows="4" style="width: 100%; resize: vertical;"></textarea>
+    <div style="font-size: 12px; color: #666; margin-top: 5px;">
+      💡 <strong>Dica:</strong> Para enviar para múltiplos grupos/contatos, digite um por linha ou separe por vírgula
+    </div>
+    <button onclick="agendarMensagem()">📬 Agendar Mensagens</button>
+    <div id="retorno-agendar"></div>
+    <h4>Agendamentos:</h4>
+    <ul id="agendamentos-lista"></ul>
+  </div>
+
+  <div id="auto" class="content">
+    <h2>🤖 Auto-Resposta</h2>
+    <input id="chave" placeholder="Palavra-chave" />
+    <input id="resposta" placeholder="Mensagem de resposta" />
+
+    <div class="contato-section" style="margin: 10px 0;">
+      <label>
+        <input type="checkbox" id="incluirContatoAuto"> Incluir contato vCard na resposta
+      </label>
+      <div id="contato-fields-auto" style="display: none; margin-top: 10px;">
+        <input id="contatoNomeAuto" placeholder="Nome do contato" />
+        <input id="contatoNumeroAuto" placeholder="Número do contato (ex: 5511999999999)" />
+      </div>
+    </div>
+
+    <label>
+      <input type="checkbox" id="incluirAssinatura" checked>
+      Incluir assinatura do bot nas respostas automáticas
+    </label>
+    <button onclick="adicionarAutoResposta()">Adicionar Resposta</button>
+    <button onclick="autoResponder(1)" style="background-color: #4CAF50;">Ativar</button>
+    <button onclick="autoResponder(0)" style="background-color: #f44336;">Desativar</button>
+    <div id="retorno-auto"></div>
+    <div id="status-auto" style="color: darkred; font-weight: bold; margin-top: 5px;"></div>
+    <ul id="lista-respostas"></ul>
+    <h4>✅ Respostas Automáticas Enviadas com Sucesso:</h4>
+    <ul id="lista-auto-enviadas" style="list-style: none; background-color: #e8f5e8; padding: 10px; border-radius: 5px; max-height: 200px; overflow-y: auto;"></ul>
+    <h4>❌ Erros ao Enviar Respostas:</h4>
+    <ul id="lista-auto-erros" style="list-style: none; background-color: #ffe8e8; padding: 10px; border-radius: 5px; max-height: 200px; overflow-y: auto;"></ul>
+  </div>
+
+  <div id="monitor" class="content">
+    <h2>📊 Monitoramento</h2>
+    <button onclick="limparLogs()">🧹 Limpar Logs Antigos</button>
+    <div class="monitor-container">
+      <table class="monitor-table">
+        <thead>
+          <tr>
+            <th>🕒 Horário</th>
+            <th>📱 Contato</th>
+            <th>💬 Mensagem</th>
+            <th>🤖 Status</th>
+            <th>📊 Tipo</th>
+          </tr>
+        </thead>
+        <tbody id="monitor-mensagens">
+        </tbody>
+      </table>
+    </div>
+    <div class="monitor-stats">
+      <div class="stat-card">
+        <h4>📈 Estatísticas</h4>
+        <p id="total-mensagens">Total de mensagens: 0</p>
+        <p id="auto-respostas">Auto-respostas enviadas: 0</p>
+        <p id="mensagens-agendadas">Mensagens agendadas: 0</p>
+        <p id="erros-count">Erros: 0</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tabs = document.querySelectorAll(".tab");
+    const contents = document.querySelectorAll(".content");
+
+    tabs.forEach(tab => {
+      tab.addEventListener("click", () => {
+        tabs.forEach(t => t.classList.remove("active"));
+        contents.forEach(c => c.classList.remove("active"));
+        tab.classList.add("active");
+        document.getElementById(tab.dataset.tab).classList.add("active");
+
+        // Controlar o monitor baseado na aba ativa
+        if (tab.dataset.tab === "monitor") {
+          iniciarMonitor();
+        } else {
+          pararMonitor();
+        }
+
+        if (tab.dataset.tab === "auto") carregarRespostas();
+        if (tab.dataset.tab === "agendar") carregarAgendamentos();
+      });
+    });
+
+    function adicionarMensagem() {
+      const container = document.getElementById("mensagens-container");
+      const bloco = document.createElement("div");
+      bloco.className = "msg-bloco";
+      bloco.innerHTML = `
+        <input class="mensagem-texto" placeholder="Mensagem de texto" />
+        <input class="mensagem-imagem" placeholder="URL da imagem (opcional)" />
+        <div class="contato-section">
+          <label>
+            <input type="checkbox" class="incluir-contato"> Incluir contato vCard
+          </label>
+          <div class="contato-fields" style="display: none; margin-top: 10px;">
+            <input class="contato-nome" placeholder="Nome do contato" />
+            <input class="contato-numero" placeholder="Número do contato (ex: 5511999999999)" />
+          </div>
+        </div>
+      `;
+      container.appendChild(bloco);
+
+      // Adicionar event listener para o novo checkbox
+      const checkbox = bloco.querySelector('.incluir-contato');
+      const fields = bloco.querySelector('.contato-fields');
+      checkbox.addEventListener('change', function() {
+        fields.style.display = this.checked ? 'block' : 'none';
+      });
+    }
+
+    function agendarMensagem() {
+      const textos = Array.from(document.querySelectorAll(".mensagem-texto")).map(el => el.value.trim());
+      const imagens = Array.from(document.querySelectorAll(".mensagem-imagem")).map(el => el.value.trim());
+      const incluirContatos = Array.from(document.querySelectorAll(".incluir-contato")).map(el => el.checked);
+      const contatoNomes = Array.from(document.querySelectorAll(".contato-nome")).map(el => el.value.trim());
+      const contatoNumeros = Array.from(document.querySelectorAll(".contato-numero")).map(el => el.value.trim());
+
+      const tipoAgendamento = document.querySelector('input[name="tipoAgendamento"]:checked').value;
+      const horario = document.getElementById("inicioHorario").value;
+      const horarioDiario = document.getElementById("horarioDiario").value;
+      const destino = document.getElementById("destino").value.trim();
+
+      let horarioFinal = "";
+      let tipoDiario = false;
+
+      if (tipoAgendamento === "unico") {
+        if (!horario) {
+          alert("Preencha a data e hora para agendamento único!");
+          return;
+        }
+        horarioFinal = horario;
+        tipoDiario = false;
+      } else {
+        if (!horarioDiario) {
+          alert("Preencha o horário para agendamento diário!");
+          return;
+        }
+        horarioFinal = horarioDiario;
+        tipoDiario = true;
+      }
+
+      if (!destino) {
+        alert("Preencha o destino!");
+        return;
+      }
+
+      const mensagens = textos.map((texto, i) => ({
+        texto,
+        imagem: imagens[i],
+        incluirContato: incluirContatos[i],
+        contatoNome: contatoNomes[i],
+        contatoNumero: contatoNumeros[i]
+      })).filter(m => m.texto || (m.incluirContato && m.contatoNome && m.contatoNumero));
+
+      fetch("/painel/agendar-v2", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mensagens, horario: horarioFinal, destino, diario: tipoDiario })
+      })
+      .then(res => res.text())
+      .then(msg => {
+        document.getElementById("retorno-agendar").innerText = msg;
+        carregarAgendamentos();
+      });
+    }
+
+    function carregarAgendamentos() {
+      fetch("/painel/agendamentos")
+        .then(res => res.json())
+        .then(lista => {
+          const ul = document.getElementById("agendamentos-lista");
+          ul.innerHTML = "";
+          lista.forEach(item => {
+            const li = document.createElement("li");
+            const contatos = item.mensagens.filter(m => m.incluirContato).length;
+            const imagens = item.mensagens.filter(m => m.imagem).length;
+            const textos = item.mensagens.filter(m => m.texto && !m.incluirContato).length;
+
+            const tipoIcon = item.diario ? "🔄" : "🕒";
+            const tipoTexto = item.diario ? " (DIÁRIO)" : "";
+
+            let detalhes = `${tipoIcon} ${item.horario}${tipoTexto} → ${item.mensagens.length} msg(s)`;
+            if (contatos > 0) detalhes += ` (${contatos} contato${contatos > 1 ? 's' : ''})`;
+            if (imagens > 0) detalhes += ` (${imagens} imagem${imagens > 1 ? 's' : ''})`;
+            detalhes += ` → destino: ${item.destino}`;
+
+            li.innerText = detalhes;
+            ul.appendChild(li);
+          });
+        });
+    }
+
+    function adicionarAutoResposta() {
+      const chave = document.getElementById("chave").value.trim();
+      const resposta = document.getElementById("resposta").value.trim();
+      const incluirContato = document.getElementById("incluirContatoAuto").checked;
+      const contatoNome = document.getElementById("contatoNomeAuto").value.trim();
+      const contatoNumero = document.getElementById("contatoNumeroAuto").value.trim();
+
+      if (!chave || !resposta) return alert("Preencha palavra-chave e resposta.");
+
+      if (incluirContato && (!contatoNome || !contatoNumero)) {
+        return alert("Para incluir contato, preencha nome e número.");
+      }
+
+      const dados = {
+        chave,
+        resposta,
+        incluirContato,
+        contatoNome: incluirContato ? contatoNome : "",
+        contatoNumero: incluirContato ? contatoNumero : ""
+      };
+
+      fetch("/painel/add-resposta", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(dados)
+      })
+      .then(res => {
+        if (!res.ok) {
+          throw new Error(`HTTP error! status: ${res.status}`);
+        }
+        return res.text();
+      })
+      .then(msg => {
+        document.getElementById("retorno-auto").innerText = msg;
+        document.getElementById("chave").value = "";
+        document.getElementById("resposta").value = "";
+        document.getElementById("incluirContatoAuto").checked = false;
+        document.getElementById("contatoNomeAuto").value = "";
+        document.getElementById("contato-fields-auto").style.display = "none";
+        carregarRespostas();
+      })
+      .catch(err => {
+        console.error("Erro ao adicionar resposta:", err);
+        document.getElementById("retorno-auto").innerText = "❌ Erro ao salvar resposta: " + err.message;
+      });
+    }
+
+    function carregarRespostas() {
+      fetch("/painel/respostas")
+        .then(res => res.json())
+        .then(respostas => {
+          const lista = document.getElementById("lista-respostas");
+          lista.innerHTML = "";
+          respostas.forEach(r => {
+            const li = document.createElement("li");
+            let texto = `📌 "${r.chave}" → "${r.resposta}"`;
+            if (r.incluirContato && r.contatoNome) {
+              texto += ` 📞 + Contato: ${r.contatoNome} (${r.contatoNumero})`;
+            }
+            li.textContent = texto;
+            lista.appendChild(li);
+          });
+        });
+    }
+
+    function autoResponder(on) {
+      fetch(`/painel/auto-responder?on=${on}`)
+        .then(res => res.text())
+        .then(msg => {
+          document.getElementById("retorno-auto").innerText = msg;
+          const status = document.getElementById("status-auto");
+          if (on) {
+            status.innerText = "✅ Auto-resposta ATIVADA - Bot respondendo automaticamente";
+            status.style.color = "darkgreen";
+            status.style.backgroundColor = "#e8f5e8";
+            status.style.padding = "8px";
+            status.style.borderRadius = "5px";
+          } else {
+            status.innerText = "🚫 Auto-resposta DESATIVADA - Bot não está respondendo";
+            status.style.color = "darkred";
+            status.style.backgroundColor = "#ffe8e8";
+            status.style.padding = "8px";
+            status.style.borderRadius = "5px";
+          }
+        });
+    }
+
+    // Adicionar listener para checkbox de assinatura
+    document.addEventListener('DOMContentLoaded', function() {
+      const checkbox = document.getElementById('incluirAssinatura');
+      if (checkbox) {
+        checkbox.addEventListener('change', function() {
+          const incluir = this.checked ? 1 : 0;
+          fetch(`/painel/toggle-assinatura?incluir=${incluir}`)
+            .then(res => res.text())
+            .then(msg => {
+              document.getElementById("retorno-auto").innerText = msg;
+            });
+        });
+      }
+
+      // Adicionar listener para checkbox de contato inicial
+      const contatoCheckbox = document.querySelector('.incluir-contato');
+      const contatoFields = document.querySelector('.contato-fields');
+      if (contatoCheckbox && contatoFields) {
+        contatoCheckbox.addEventListener('change', function() {
+          contatoFields.style.display = this.checked ? 'block' : 'none';
+        });
+      }
+
+      // Adicionar listener para checkbox de contato na auto-resposta
+      const contatoCheckboxAuto = document.getElementById('incluirContatoAuto');
+      const contatoFieldsAuto = document.getElementById('contato-fields-auto');
+      if (contatoCheckboxAuto && contatoFieldsAuto) {
+        contatoCheckboxAuto.addEventListener('change', function() {
+          contatoFieldsAuto.style.display = this.checked ? 'block' : 'none';
+        });
+      }
+
+      // Adicionar listener para radio buttons de tipo de agendamento
+      const radioButtons = document.querySelectorAll('input[name="tipoAgendamento"]');
+      const datetimeInput = document.getElementById('inicioHorario');
+      const timeInput = document.getElementById('horarioDiario');
+
+      radioButtons.forEach(radio => {
+        radio.addEventListener('change', function() {
+          if (this.value === 'unico') {
+            datetimeInput.style.display = 'block';
+            timeInput.style.display = 'none';
+          } else {
+            datetimeInput.style.display = 'none';
+            timeInput.style.display = 'block';
+          }
+        });
+      });
+    });
+
+    function parseMessage(msg) {
+      const timestamp = new Date().toLocaleString('pt-BR');
+
+      // Extrair informações da mensagem
+      if (msg.includes("📥")) {
+        // Mensagem recebida: 📥 5511999999999@s.whatsapp.net: texto
+        const match = msg.match(/📥 (.+?): (.+)/);
+        if (match) {
+          return {
+            time: timestamp,
+            contact: match[1].replace('@s.whatsapp.net', '').replace('@g.us', ''),
+            message: match[2],
+            status: 'Recebida',
+            type: 'input',
+            className: ''
+          };
+        }
+      }
+
+      if (msg.includes("✅ AUTO-RESPOSTA ENVIADA")) {
+        // Auto-resposta enviada
+        const match = msg.match(/AUTO-RESPOSTA ENVIADA.*?"(.+?)" para (.+?) em (.+?) \(gatilho: "(.+?)"\)/);
+        if (match) {
+          return {
+            time: timestamp,
+            contact: match[2].replace('@s.whatsapp.net', '').replace('@g.us', ''),
+            message: `"${match[1]}" (gatilho: "${match[4]}")`,
+            status: 'Auto-resposta enviada',
+            type: 'auto-response',
+            className: 'success'
+          };
+        }
+      }
+
+      if (msg.includes("✅ MENSAGEM") && msg.includes("AGENDADA ENVIADA")) {
+        // Mensagem agendada
+        const match = msg.match(/MENSAGEM .* ENVIADA: (.+?) para (.+?) às/);
+        if (match) {
+          return {
+            time: timestamp,
+            contact: match[2].replace('@s.whatsapp.net', '').replace('@g.us', ''),
+            message: match[1],
+            status: 'Agendada enviada',
+            type: 'scheduled',
+            className: 'agendada'
+          };
+        }
+      }
+
+      // Extrair contato das mensagens recebidas do console
+      let contact = 'Sistema';
+      const participantMatch = msg.match(/participant: '(\d+)@s\.whatsapp\.net'/);
+      if (participantMatch) {
+        contact = participantMatch[1]; // Apenas o número do contato
+      } else {
+        // Tentar outros padrões comuns
+        const fromMatch = msg.match(/from: '(\d+)@s\.whatsapp\.net'/);
+        if (fromMatch) {
+          contact = fromMatch[1];
+        }
+      }
+
+      if (msg.includes("❌ ERRO")) {
+        // Erro
+        return {
+          time: timestamp,
+          contact: contact,
+          message: msg.replace(/❌ ERRO.*?: /, ''),
+          status: 'Erro',
+          type: 'error',
+          className: 'error'
+        };
+      }
+
+      // Mensagem genérica
+      return {
+        time: timestamp,
+        contact: contact,
+        message: msg,
+        status: 'Info',
+        type: 'info',
+        className: ''
+      };
+    }
+
+    function getStatusBadge(status, type) {
+      let badgeClass = 'status-badge ';
+      switch(type) {
+        case 'auto-response':
+          badgeClass += 'status-success';
+          break;
+        case 'error':
+          badgeClass += 'status-error';
+          break;
+        case 'scheduled':
+          badgeClass += 'status-info';
+          break;
+        case 'input':
+          badgeClass += 'status-warning';
+          break;
+        default:
+          badgeClass += 'status-info';
+      }
+      return `<span class="${badgeClass}">${status}</span>`;
+    }
+
+    function limparLogs() {
+      if (confirm("Tem certeza que deseja limpar os logs antigos? Esta ação não pode ser desfeita.")) {
+        fetch("/painel/limpar-logs", { method: "POST" })
+          .then(res => res.text())
+          .then(resposta => {
+            alert(resposta);
+            carregarMonitor();
+          })
+          .catch(err => {
+            console.error("Erro ao limpar logs:", err);
+            alert("❌ Erro ao limpar logs");
+          });
+      }
+    }
+
+    let isLoadingMonitor = false;
+
+    function carregarMonitor() {
+      if (isLoadingMonitor) return; // Evitar múltiplas execuções simultâneas
+      isLoadingMonitor = true;
+
+      fetch("/painel/monitor")
+        .then(res => res.json())
+        .then(msgs => {
+          const tbody = document.getElementById("monitor-mensagens");
+
+          if (tbody) {
+            // Usar DocumentFragment para melhor performance
+            const fragment = document.createDocumentFragment();
+
+            // Estatísticas
+            let totalMensagens = 0;
+            let autoRespostas = 0;
+            let mensagensAgendadas = 0;
+            let erros = 0;
+
+            // Filtrar apenas mensagens importantes (remover permanentemente mensagens de info)
+            const mensagensFiltradas = msgs.filter(m => {
+              const parsedMsg = parseMessage(m);
+              return parsedMsg.type !== 'info';
+            });
+
+            // Manter apenas os últimos 30 registros e reverter ordem
+            mensagensFiltradas.slice(-30).reverse().forEach(m => {
+              const parsedMsg = parseMessage(m);
+
+              totalMensagens++;
+
+              switch(parsedMsg.type) {
+                case 'auto-response':
+                  autoRespostas++;
+                  break;
+                case 'scheduled':
+                  mensagensAgendadas++;
+                  break;
+                case 'error':
+                  erros++;
+                  break;
+              }
+
+              const row = document.createElement("tr");
+              row.className = parsedMsg.className;
+
+              row.innerHTML = `
+                <td style="font-size: 12px; white-space: nowrap;">${parsedMsg.time}</td>
+                <td style="font-weight: bold; max-width: 150px; overflow: hidden; text-overflow: ellipsis;">${parsedMsg.contact}</td>
+                <td class="message-preview" title="${parsedMsg.message}">${parsedMsg.message}</td>
+                <td>${getStatusBadge(parsedMsg.status, parsedMsg.type)}</td>
+                <td style="font-size: 12px;">${parsedMsg.type.toUpperCase()}</td>
+              `;
+
+              fragment.appendChild(row);
+            });
+
+            // Atualizar tabela de uma vez só
+            tbody.innerHTML = "";
+            tbody.appendChild(fragment);
+
+            // Atualizar estatísticas
+            document.getElementById("total-mensagens").textContent = `Total de mensagens: ${totalMensagens}`;
+            document.getElementById("auto-respostas").textContent = `Auto-respostas enviadas: ${autoRespostas}`;
+            document.getElementById("mensagens-agendadas").textContent = `Mensagens agendadas: ${mensagensAgendadas}`;
+            document.getElementById("erros-count").textContent = `Erros: ${erros}`;
+          }
+
+          // Manter funcionalidade original das listas de auto-resposta
+          const ulAutoEnviadas = document.getElementById("lista-auto-enviadas");
+          const ulAutoErros = document.getElementById("lista-auto-erros");
+
+          if (ulAutoEnviadas && ulAutoErros) {
+            ulAutoEnviadas.innerHTML = "";
+            ulAutoErros.innerHTML = "";
+
+            const autoRespostasMsg = msgs.filter(m => m.includes("AUTO-RESPOSTA"));
+
+            autoRespostasMsg.forEach(m => {
+              const li = document.createElement("li");
+              li.style.padding = "5px";
+              li.style.marginBottom = "3px";
+              li.style.borderRadius = "3px";
+
+              if (m.includes("✅")) {
+                li.textContent = m;
+                li.style.backgroundColor = "#d4edda";
+                li.style.color = "#155724";
+                li.style.border = "1px solid #c3e6cb";
+                ulAutoEnviadas.appendChild(li);
+              } else if (m.includes("❌ ERRO ao enviar auto-resposta")) {
+                li.textContent = m;
+                li.style.backgroundColor = "#f8d7da";
+                li.style.color = "#721c24";
+                li.style.border = "1px solid #f5c6cb";
+                ulAutoErros.appendChild(li);
+              }
+            });
+
+            const countEnviadas = ulAutoEnviadas.children.length;
+            const countErros = ulAutoErros.children.length;
+
+            if (countEnviadas === 0) {
+              const li = document.createElement("li");
+              li.textContent = "Nenhuma resposta automática enviada ainda.";
+              li.style.fontStyle = "italic";
+              li.style.color = "#666";
+              ulAutoEnviadas.appendChild(li);
+            }
+
+            if (countErros === 0) {
+              const li = document.createElement("li");
+              li.textContent = "Nenhum erro registrado.";
+              li.style.fontStyle = "italic";
+              li.style.color = "#666";
+              ulAutoErros.appendChild(li);
+            }
+          }
+        })
+        .catch(err => {
+          console.error("Erro ao carregar monitor:", err);
+        })
+        .finally(() => {
+          isLoadingMonitor = false;
+        });
+    }
+
+    // Controle de intervalo do monitor
+    let monitorInterval = null;
+
+    function iniciarMonitor() {
+      if (monitorInterval) clearInterval(monitorInterval);
+      carregarMonitor();
+      monitorInterval = setInterval(carregarMonitor, 5000); // Aumentado para 5 segundos
+    }
+
+    function pararMonitor() {
+      if (monitorInterval) {
+        clearInterval(monitorInterval);
+        monitorInterval = null;
+      }
+    }
+
+    carregarRespostas();
+    carregarAgendamentos();
+    iniciarMonitor();
+  </script>
+</body>
+</html>

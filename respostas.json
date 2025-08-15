@@ -1,0 +1,135 @@
+[
+  {
+    "chave": "Aluguel",
+    "resposta": "Eu tenho grupo de Aluguel",
+    "incluirContato": false,
+    "contatoNome": "",
+    "contatoNumero": ""
+  },
+  {
+    "chave": "Loja de móveis",
+    "resposta": "Tenho este Número",
+    "incluirContato": true,
+    "contatoNome": "Banana_móveis",
+    "contatoNumero": "556496180808"
+  },
+  {
+    "chave": "Lojas de móveis",
+    "resposta": "Tenho este Número",
+    "incluirContato": true,
+    "contatoNome": "Banana_móveis",
+    "contatoNumero": "556496180808"
+  },
+  {
+    "chave": "venda de móveis",
+    "resposta": "Tenho este Número",
+    "incluirContato": true,
+    "contatoNome": "Banana_móveis",
+    "contatoNumero": "556496180808"
+  },
+  {
+    "chave": "Faz projeto",
+    "resposta": "O  Nosso Parceiro Faz",
+    "incluirContato": true,
+    "contatoNome": "Digimax Projetos",
+    "contatoNumero": "5564996170494"
+  },
+  {
+    "chave": "número da Upa",
+    "resposta": "Aqui o número",
+    "incluirContato": true,
+    "contatoNome": "UPA de Mineiros",
+    "contatoNumero": "+556436610303"
+  },
+  {
+    "chave": "ro da Rapido Car",
+    "resposta": "A melhor empresa Carro de app",
+    "incluirContato": true,
+    "contatoNome": "Rápido Car",
+    "contatoNumero": "556493475221"
+  },
+  {
+    "chave": "ro da Rápido Car",
+    "resposta": "A melhor empresa Carro de app",
+    "incluirContato": true,
+    "contatoNome": "Rápido Car",
+    "contatoNumero": "556493475221"
+  },
+  {
+    "chave": "pp da Rápido Car",
+    "resposta": "A melhor empresa Carro de app",
+    "incluirContato": true,
+    "contatoNome": "Rápido Car",
+    "contatoNumero": "556493475221"
+  },
+  {
+    "chave": "ro do Rápido Car",
+    "resposta": "A melhor empresa Carro de app",
+    "incluirContato": true,
+    "contatoNome": "Rápido Car",
+    "contatoNumero": "556493475221"
+  },
+  {
+    "chave": "ro da policia",
+    "resposta": "Numero da_policia de mineiros ",
+    "incluirContato": true,
+    "contatoNome": "Policia Zap",
+    "contatoNumero": "556499716471"
+  },
+  {
+    "chave": "Batata recheiada",
+    "resposta": "A melhor batata da Cidade",
+    "incluirContato": true,
+    "contatoNome": "Batata da Fran",
+    "contatoNumero": "556492059732"
+  },
+  {
+    "chave": "ro de Lanche",
+    "resposta": "o Melhor pra vc",
+    "incluirContato": true,
+    "contatoNome": "Batata da Fran",
+    "contatoNumero": "556492059732"
+  },
+  {
+    "chave": "ro rápido Car",
+    "resposta": "A melhor de Mineiros",
+    "incluirContato": true,
+    "contatoNome": "Número da Rápido Car",
+    "contatoNumero": "556493475221"
+  },
+  {
+    "chave": "ro de pedreiro",
+    "resposta": "Eu tenho alguns",
+    "incluirContato": false,
+    "contatoNome": "",
+    "contatoNumero": ""
+  },
+  {
+    "chave": "ro de Pintor",
+    "resposta": "Eu tenho alguns",
+    "incluirContato": false,
+    "contatoNome": "",
+    "contatoNumero": ""
+  },
+  {
+    "chave": "ro de montador de móveis",
+    "resposta": "Eu tenho alguns",
+    "incluirContato": false,
+    "contatoNome": "",
+    "contatoNumero": ""
+  },
+  {
+    "chave": "ro de serralheiro",
+    "resposta": "Já já te passo Número do Serralheiro",
+    "incluirContato": false,
+    "contatoNome": "",
+    "contatoNumero": ""
+  },
+  {
+    "chave": "ro de mercado",
+    "resposta": "Estou mandando",
+    "incluirContato": false,
+    "contatoNome": "",
+    "contatoNumero": ""
+  }
+]
